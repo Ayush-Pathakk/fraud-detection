@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+.env
+data/*.csv
+artifacts/*.joblib
+artifacts/metadata.json
+!artifacts/.gitkeep
+!data/.gitkeep
+!reports/.gitkeep
+/fraud-detection/
+/.github/modernize/
+/reports/example_requests.json
+/reports/shap_local_*.png
+/reports/shap_beeswarm.png

@@ -1,0 +1,10 @@
+.venv
+data
+reports
+tests
+notebooks
+__pycache__
+.pytest_cache
+fraud-detection
+/.github/modernize
+.env
