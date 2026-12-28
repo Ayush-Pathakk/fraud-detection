@@ -1,62 +1,58 @@
-# Fraud Detection with Cost-Sensitive Decisioning
+# Fraud Detection
 
-A CPU-based fraud detection pipeline comparing logistic regression and random forest. It calibrates probabilities, optimizes APPROVE / REVIEW / BLOCK thresholds under configurable costs, and serves predictions with optional SHAP explanations through FastAPI.
+Detect potentially fraudulent credit card transactions using logistic regression and random forest. Instead of a single classification threshold, the model chooses APPROVE, REVIEW or BLOCK based on the estimated cost of each decision.
 
-## Run locally (Python 3.11)
+## Setup
 
-Windows PowerShell:
+Python 3.11, Windows PowerShell:
 
 ~~~powershell
 py -3.11 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt -c constraints.txt
-.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m src.train --data-source synthetic --quick
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --port 8000
 ~~~
 
-Open [Swagger UI](http://localhost:8000/docs) to inspect and call /predict. /health and /model-info report service readiness and the trained model.
+Try the prediction API at [localhost:8000/docs](http://localhost:8000/docs).
 
-For real-data training, download [ULB/Worldline Credit Card Fraud Detection](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud) into data/creditcard.csv and run:
+For real-data training, download the [credit card fraud dataset](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud) to data/creditcard.csv, then run:
 
 ~~~powershell
 .\.venv\Scripts\python.exe -m src.train --data-source real
 ~~~
 
-The raw dataset and trained models are excluded from Git. Synthetic mode is for testing only; its results must not be presented as real-data performance. Training regenerates local artifacts and reports.
+The dataset and trained models are not committed. Synthetic data is for testing the pipeline, not measuring real-world fraud performance.
 
-## Method
+## How it works
 
-- Deduplicate transactions, then stratify into 60/20/20 train, validation and test splits. Fit preprocessing and cross-fitted calibration on training data only.
-- Compare logistic regression and random forest against a dummy baseline using PR-AUC as the primary metric. Select models and decision thresholds on validation; report final performance on test.
-- Optimize an illustrative cost model with missed fraud, false blocks, review expense and review effectiveness. Explain the uncalibrated base model using SHAP.
+1. Clean the data and create stratified train/validation/test splits.
+2. Train the models, calibrate probabilities and compare using PR-AUC.
+3. Choose the decision thresholds on validation data using an illustrative cost model.
+4. Serve predictions and optional SHAP explanations through FastAPI.
 
-## Saved evaluation
+## Results
 
-The included [evaluation report](reports/evaluation_report.md) records a run on the real dataset: 283,726 cleaned transactions, 473 frauds, and 95 frauds in the test split.
+The [saved real-data report](reports/evaluation_report.md) records 283,726 cleaned transactions and 473 frauds. The selected random forest with isotonic calibration achieved test PR-AUC **0.8101**, ROC-AUC **0.9554**, and recall **0.8526 at 1% FPR**. Estimated test cost was 9,450 for the three-way policy versus 13,150 for a calibrated 0.5 binary threshold, using modeled costs rather than actual savings.
 
-| Selected model (test) | PR-AUC | ROC-AUC | Recall at 1% FPR |
-| --- | ---: | ---: | ---: |
-| Random forest + isotonic calibration | 0.8101 | 0.9554 | 0.8526 |
+These are results from the saved run. The model uses offline data, anonymized features and one validation split; it has not been evaluated in production.
 
-Under the report's illustrative assumptions, the three-way policy's estimated test cost was 9,450 versus 13,150 for a calibrated 0.5 binary threshold. These are modeled costs, not actual savings. Scores are from the saved report, not a newly rerun benchmark.
+## Project folders
 
-## Structure
+- src/ - data, training and evaluation
+- app/ - FastAPI prediction API
+- notebooks/ - exploratory analysis
+- reports/ - saved evaluation results
+- tests/ - automated tests
 
-- src/ — loading, preprocessing, training, calibration, evaluation and cost optimization
-- app/ — prediction and explanation API
-- tests/ — data, model and API checks
-- notebooks/ — exploratory analysis
-- reports/ — aggregate results and plots
+Run tests with:
 
-## Docker
+~~~powershell
+.\.venv\Scripts\python.exe -m pytest -q
+~~~
 
-Train locally first, then build and run the image:
+Optional: after training, build the Docker image and run it.
 
 ~~~bash
 docker build -t fraud-detection .
 docker run -p 8000:8000 fraud-detection
 ~~~
-
-## Limitations
-
-Static offline dataset; one validation split with few frauds; illustrative costs; anonymized PCA features; publisher-side PCA used all rows. No production, drift or latency evaluation is claimed.
