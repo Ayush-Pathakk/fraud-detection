@@ -56,3 +56,14 @@ Optional: after training, build the Docker image and run it.
 docker build -t fraud-detection .
 docker run -p 8000:8000 fraud-detection
 ~~~
+
+## Interactive public demo
+
+Run the lightweight, synthetic-only Streamlit dashboard locally:
+
+~~~powershell
+.\.venv\Scripts\python.exe -m pip install -r demo/requirements.txt
+.\.venv\Scripts\python.exe -m streamlit run demo/app.py
+~~~
+
+On Streamlit Community Cloud, select main / demo/app.py and Python 3.11. This uses the smaller demo dependency list and trains a cached logistic regression with sigmoid calibration, then applies the project's real prediction and threshold functions. All example inputs are generated, no original data/models are loaded or uploaded. The policy lab evaluates illustrative costs on synthetic test data; the saved real-data report is shown separately.
