@@ -1,5 +1,7 @@
 # Fraud Detection
 
+**[Launch the live demo](https://ayush-fraud-detection.streamlit.app/)** - no login required; generated transactions only.
+
 Detect potentially fraudulent credit card transactions using logistic regression and random forest. Instead of a single classification threshold, the model chooses APPROVE, REVIEW or BLOCK based on the estimated cost of each decision.
 
 ## Setup
